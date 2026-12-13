@@ -14,6 +14,7 @@ import ai.opencode.feature.composer.ComposerAutocompleteFixtures.state
 import ai.opencode.feature.composer.ComposerAutocompleteTestHost.Action
 import ai.opencode.server.OpenCodeClient
 import ai.opencode.server.model.OpenCodeAgentMention
+import ai.opencode.server.model.OpenCodeAutocompleteCommand
 import ai.opencode.server.model.OpenCodeFileMention
 import ai.opencode.server.model.OpenCodeMention
 import ai.opencode.server.model.OpenCodeSkillMention
@@ -313,6 +314,19 @@ class ComposerAutocompleteTests {
         assertEquals(1, truncatedAugmentation.mentions.skills.size)
         assertTrue(truncatedAugmentation.mentions.files.isEmpty())
         assertTrue(truncatedAugmentation.mentions.agents.isEmpty())
+    }
+
+    @Test fun theAppOffersCompactWithoutTheServerListingIt() {
+        val rows = AutocompleteFuzzy.displayRows(
+            mode = AutocompleteTrigger.Mode.Command,
+            query = "",
+            skills = emptyList(),
+            agents = emptyList(),
+            files = emptyList(),
+            commands = listOf(OpenCodeAutocompleteCommand(name = "review", description = "Review changes")),
+            sessions = emptyList(),
+        )
+        assertEquals(listOf("command:btw", "command:connect", "command:review", "command:compact"), rows.map { it.id })
     }
 
     @Test fun choosingCommandChipResolvesSlashCommandPayload() {

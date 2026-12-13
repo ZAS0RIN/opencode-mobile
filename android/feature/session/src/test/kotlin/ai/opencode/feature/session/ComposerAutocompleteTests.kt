@@ -326,6 +326,30 @@ class ComposerAutocompleteTests {
         assertEquals("review" to "check main", capturedCommand.value)
     }
 
+    @Test fun typingCompactWithoutAChosenChipRunsTheCompactEndpoint() = sessionTest { h ->
+        val compacted = LockIsolated(false)
+        val commandSent = LockIsolated(false)
+
+        val store = h.makeStore(
+            exhaustive = false,
+            configureState = { it.withDraft("/compact").ac { a -> a.copy(chips = emptyList()) } },
+            configureDependencies = {
+                this[OpenCodeClient] = this[OpenCodeClient].copy(
+                    compactSession = { _, _ -> compacted.setValue(true) },
+                    sendCommand = { _, _, _, _, _, _ -> commandSent.setValue(true) },
+                    waitForIdle = { _, _ -> awaitCancellation() },
+                )
+            },
+        )
+
+        store.send(Action.SendTapped) { it.withDraft("").ac { a -> a.copy(chips = emptyList()) } }
+        store.receive({ (it as? Action.Autocomplete)?.action is ComposerAutocompleteAction.CommandFinished }, "autocomplete.commandFinished")
+        h.skipInFlightEffects()
+
+        assertTrue("The typed /compact runs the endpoint", compacted.value)
+        assertFalse("It is not sent as a chat command", commandSent.value)
+    }
+
     @Test fun typedSlashCommandInARestoredDraftRunsAsACommand() = sessionTest { h ->
         val capturedCommand = LockIsolated<Pair<String, String>?>(null)
 

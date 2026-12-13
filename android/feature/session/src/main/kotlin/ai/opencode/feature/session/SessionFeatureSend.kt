@@ -34,6 +34,7 @@ import ai.opencode.core.diagnostics.LabMarks
 import ai.opencode.server.model.PageShareRequest
 import ai.opencode.feature.transcript.SessionLinkTarget
 import ai.opencode.feature.composer.SharedComposerDraft
+import ai.opencode.feature.composer.compactCommand
 import ai.opencode.feature.composer.isConnectText
 import ai.opencode.feature.composer.sideQuestionCommand
 import ai.opencode.feature.composer.withAppCommands
@@ -430,7 +431,11 @@ internal fun SessionFeature.sendComposer(
                         } else {
                             return@run
                         }
-                        client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
+                        if (command.name.equals(compactCommand, ignoreCase = true)) {
+                            client.compactSession(server, sessionID)
+                        } else {
+                            client.sendCommand(server, sessionID, command.name, command.argumentsText, command.mentions, delivery)
+                        }
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Success(sessionID))))
                     } catch (error: OpenCodeClientError) {
                         send(Action.Autocomplete(ComposerAutocompleteAction.CommandFinished(ComposerCommandResult.Failure(ComposerCommandFailure(error, savedDraft)))))

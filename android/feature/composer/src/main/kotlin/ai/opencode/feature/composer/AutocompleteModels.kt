@@ -208,18 +208,20 @@ data class AutocompleteItem(
     }
 }
 
-/** `/btw`: the app answers it itself, so the server doesn't list it. */
+/** `/compact`, `/btw` and `/connect`: client commands the server's catalog doesn't list. */
+const val compactCommand = "compact"
 const val sideQuestionCommand = "btw"
 
 /** `/connect`: the app opens Settings › Connections itself, so it is never sent. */
 const val connectCommand = "connect"
 
-/** The app's own `/btw` and `/connect`, then the server's commands. */
+/** The app's own commands, then the server's. */
 fun List<OpenCodeAutocompleteCommand>.withAppCommands(): List<OpenCodeAutocompleteCommand> =
     listOf(
         OpenCodeAutocompleteCommand(sideQuestionCommand, localized(R.string.composer_autocomplete_btw)),
         OpenCodeAutocompleteCommand(connectCommand, localized(R.string.composer_autocomplete_connect)),
-    ) + filter { it.name != sideQuestionCommand && !it.name.equals(connectCommand, ignoreCase = true) }
+    ) + filter { it.name != sideQuestionCommand && !it.name.equals(connectCommand, ignoreCase = true) } +
+        if (any { it.name.equals(compactCommand, ignoreCase = true) }) emptyList() else listOf(OpenCodeAutocompleteCommand(compactCommand))
 
 /** Whether [text] starts with `/connect`: alone, or followed by whitespace. */
 fun isConnectText(text: String): Boolean =
